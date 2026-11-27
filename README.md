@@ -61,6 +61,10 @@ from the Multipass private network until a real server and public IP exist.
 The generated client profile is stored outside this repository at
 `~/.ssh/devops_lab-wg0.conf` with mode `0600`.
 
+PAM platform work is tracked in `playbooks/pam-platform.yml`. Review and test
+PAM/SSH changes carefully before execution; preserve an existing SSH session
+and recovery path. The PAM playbook does not replace the authentication stack.
+
 Do not expose this lab VM directly to the public internet. Its initial lab user
 has passwordless sudo and SSH-key-only access; use this only in the isolated
 local Multipass environment.

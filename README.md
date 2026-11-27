@@ -61,9 +61,14 @@ from the Multipass private network until a real server and public IP exist.
 The generated client profile is stored outside this repository at
 `~/.ssh/devops_lab-wg0.conf` with mode `0600`.
 
-PAM platform work is tracked in `playbooks/pam-platform.yml`. Review and test
-PAM/SSH changes carefully before execution; preserve an existing SSH session
-and recovery path. The PAM playbook does not replace the authentication stack.
+PAM work is tracked in `playbooks/pam-platform.yml`. It has only been syntax-
+checked, not applied. It does not replace PAM authentication stacks or change
+SSH. Review and test carefully before execution, with a verified recovery path.
+
+The VM was rebuilt after an earlier unsafe PAM experiment. The current VM IP is
+`192.168.252.3`; WireGuard and private DNS have been restored. DNS uses
+`bind-dynamic` so it can start while the VPN interface is created. Verify with
+`ansible ubuntu_lab -m ping` and inspect active services before continuing.
 
 Do not expose this lab VM directly to the public internet. Its initial lab user
 has passwordless sudo and SSH-key-only access; use this only in the isolated

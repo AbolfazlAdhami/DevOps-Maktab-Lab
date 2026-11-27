@@ -16,7 +16,7 @@
 macOS Apple Silicon
 └── Multipass
     └── devops-ubuntu (Ubuntu 24.04 ARM64)
-        ├── IP خصوصی: 192.168.252.2
+        ├── IP خصوصی: 192.168.252.3 (پس از بازسازی VM)
         ├── RAM: حدود 2 GiB
         ├── CPU: 2 هسته
         ├── دیسک: حدود 12 GiB
@@ -33,7 +33,7 @@ macOS Apple Silicon
 
 - بررسی معماری Mac و انتخاب VM مناسب برای Apple Silicon.
 - تأیید نصب Git و Ansible.
-- ساخت repository در مسیر `/Users/abolfazl/devops-lab`.
+- ساخت repository در مسیر فعلی `/Users/abolfazl/Project/devops-lab`.
 - ساخت inventory و تنظیم `ansible.cfg`.
 
 ### فاز ۲ — ساخت VM خودکار
@@ -79,7 +79,7 @@ macOS Apple Silicon
   - `devops-ubuntu.lab.internal`
   - `vm.lab.internal`
 - بازکردن TCP/53 و UDP/53 فقط برای شبکه‌ی `192.168.252.0/24`.
-- تست موفق resolve به IP `192.168.252.2`.
+- تست موفق resolve در VM فعال به IP `192.168.252.3`.
 
 ### فاز ۸ — VPN آزمایشگاهی WireGuard
 
@@ -91,9 +91,27 @@ macOS Apple Silicon
 - ساخت فایل کلاینت خارج از Git در `~/.ssh/devops_lab-wg0.conf`.
 - آماده‌سازی DNS خصوصی برای پاسخ‌گویی روی آدرس VPN `10.8.0.1`.
 
-وضعیت: **سرور آماده و فعال؛ handshake کلاینت macOS هنوز انجام نشده است** چون
-ابزار WireGuard روی macOS در حال نصب/دانلود وابستگی‌هاست. این VPN فعلاً فقط
-برای شبکه‌ی خصوصی آزمایشگاه است و IP عمومی ندارد.
+وضعیت قبل از بازسازی VM: سرور آماده بود؛ handshake کلاینت macOS انجام نشده بود.
+پس از بازسازی VM، WireGuard دوباره نصب و فعال شده و peer کلاینت ثبت است؛ handshake
+هنوز از روی کلاینت بررسی نشده است. VPN فقط برای شبکه‌ی خصوصی آزمایشگاه است و
+IP عمومی ندارد.
+
+### فاز ۹ — آماده‌سازی PAM با احتیاط
+
+- Playbook PAM در `playbooks/pam-platform.yml` آماده شده است.
+- سیاست کیفیت گذرواژه به فایل جداگانه افزوده می‌شود؛ فایل‌های اصلی PAM جایگزین نمی‌شوند.
+- نسخه‌ی فعلی Playbook فقط syntax-check شده است؛ هنوز روی VM اجرا نشده.
+- تغییر SSH و محدودسازی دسترسی SSH از این Playbook حذف شده‌اند تا دسترسی مدیریت قطع نشود.
+- به‌دلیل تجربه‌ی قبلیِ خراب‌شدن ورود هنگام بازنویسی PAM، اجرای PAM تا بازبینی و
+  ایجاد مسیر بازیابی امن متوقف است.
+
+### رویداد بازیابی VM
+
+- پیکربندی قبلی PAM باعث از دست‌رفتن sudo/SSH شد و VM قبلی بازسازی گردید.
+- VM جدید `devops-ubuntu` اکنون IP `192.168.252.3` دارد.
+- کاربر مدیریتی `lab` و اتصال Ansible دوباره بررسی شده‌اند.
+- WireGuard و DNS روی VM جدید دوباره نصب/راه‌اندازی شده‌اند.
+- تنظیم `bind-dynamic` به dnsmasq اجازه می‌دهد در زمان ایجادشدن interface VPN هم شروع شود.
 
 ## ۴. Commitهای فعلی
 
@@ -103,6 +121,8 @@ macOS Apple Silicon
 | `b9011d1` | ساخت viewer و بررسی فایروال |
 | `4410f2c` | فعال‌سازی UFW امن |
 | `1a77a7d` | تنظیم DNS خصوصی |
+| `c5ad85a` | آماده‌سازی امن‌تر تنظیمات PAM |
+| (تغییر محلی) | dnsmasq با `bind-dynamic` برای وابستگی به WireGuard |
 
 ## ۵. فازهای کامل پروژه بر اساس SRS
 
@@ -239,8 +259,9 @@ macOS Apple Silicon
 | A طراحی معماری | در حال تکمیل |
 | B VM و Ansible | انجام شده برای lab |
 | C UFW و DNS پایه | انجام شده برای lab |
-| C VPN WireGuard آزمایشگاهی | سرور انجام شده؛ کلاینت pending |
-| C PAM | انجام نشده |
+| C VPN WireGuard آزمایشگاهی | روی VM جدید فعال؛ handshake کلاینت pending |
+| C DNS خصوصی | فعال روی VM جدید؛ resolve محلی/VPN server تأیید شده |
+| C PAM | Playbook امن‌تر آماده و syntax-check شده؛ هنوز اجرا نشده |
 | D Kubernetes و NFS | انجام نشده |
 | E CI/CD و GitOps | انجام نشده |
 | F برنامه‌ها و دیتابیس | انجام نشده |
@@ -251,10 +272,10 @@ macOS Apple Silicon
 
 ## ۷. گام بعدی پیشنهادی
 
-1. بررسی و ثبت commit فعلی DNS.
-2. نصب و تنظیم VPN روی lab، ترجیحاً WireGuard.
-3. تست دسترسی VPN به DNS خصوصی.
-4. طراحی PAM و تصمیم‌گیری درباره‌ی ابزار مناسب.
+1. بررسی کامل PAM و اجرای کنترل‌شده فقط پس از اطمینان از مسیر بازیابی.
+2. تست WireGuard client و handshake؛ فعلاً فقط شبکه‌ی محلی در دسترس است.
+3. بررسی استفاده از DNS خصوصی از سمت VPN client.
+4. طراحی PAM واقعاً ممتاز (PAM platform/bastion) مطابق SRS؛ PAM لینوکس به‌تنهایی سامانه‌ی PAM سازمانی نیست.
 5. تهیه‌ی سرور Ubuntu قوی‌تر برای Kubernetes و سرویس‌های سنگین.
 
 ## ۸. محدودیت‌های آزمایشگاه فعلی
@@ -268,7 +289,7 @@ macOS Apple Silicon
 ## ۹. دستورات مهم
 
 ```bash
-cd /Users/abolfazl/devops-lab
+cd /Users/abolfazl/Project/devops-lab
 
 # وضعیت VM
 multipass list
